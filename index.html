@@ -19,8 +19,8 @@
   </button>
   <nav class="topnav">
     <button data-view="browse" class="navbtn">Alle Karten</button>
-    <button data-view="stats" class="navbtn">Fortschritt</button>
-    <button id="themeBtn" class="iconbtn" aria-label="Hell/Dunkel umschalten" title="Hell/Dunkel"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    <button data-view="stats" class="navbtn">Statistik</button>
+    <button data-view="settings" class="iconbtn navbtn" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </nav>
 </header>
 
@@ -32,32 +32,30 @@
       <p class="sub">Fachinformatiker/-in Systemintegration · AO 2020</p>
       <div class="countdown" id="countdown"></div>
       <div class="today">
-        <div class="goal"><span class="lbl">Heute</span><b id="todayCount">0</b><span id="todayGoal" class="lbl"></span><span class="bar"><i id="todayBar"></i></span></div>
+        <div class="goal"><span class="lbl">Heute geübt</span><b id="todayCount">0</b><span id="todayGoal" class="lbl"></span><span class="bar"><i id="todayBar"></i></span></div>
         <div><span class="lbl">Serie</span><b id="streak">0</b><span class="lbl" id="streakLbl">Tage</span></div>
-        <div><span class="lbl">Fällig</span><b id="dueCount">0</b><span class="lbl">Karten</span></div>
         <div><span class="lbl">Gefestigt</span><b id="masteredCount">0</b><span class="lbl" id="cardCount"></span></div>
       </div>
     </div>
 
-    <h2 class="sectionh">Lernmodus</h2>
     <div class="modes">
-      <button class="mode primary" id="startLearn"><b>Karteikarten lernen</b><small>fällige + neue Karten, neueste Prüfungen zuerst</small></button>
-      <button class="mode" id="startExam"><b>Prüfungsmodus</b><small>20 zufällige Karten aus deiner Auswahl</small></button>
-      <button class="mode" id="startCalc"><b>Rechentrainer</b><small>Subnetting, RAID, Übertragung, Verfügbarkeit … mit Eingabe</small></button>
-      <button class="mode" id="startQuiz"><b>WiSo-Test</b><small>Ankreuzen, Zuordnen, Rechnen – wie in der Prüfung</small></button>
+      <button class="mode primary" id="startLearn"><b>Karteikarten lernen</b><small id="learnSub"></small></button>
+      <button class="mode" id="startCalc"><b>Rechentrainer</b><small>Subnetting, RAID, Übertragung … selbst ausrechnen</small></button>
+      <button class="mode" id="startQuiz"><b>WiSo-Test</b><small>Ankreuzen und Zuordnen wie in der Prüfung</small></button>
+      <button class="mode" id="startExam"><b>Zufallsrunde</b><small>20 zufällige Karten zum Wiederholen</small></button>
     </div>
 
-    <h2 class="sectionh">Karteikarten: Bereiche</h2>
-    <div class="decks" id="decks"></div>
-
-    <h2 class="sectionh">Karteikarten: Optionen</h2>
-    <div class="options">
-      <label class="switch"><input type="checkbox" id="optRecent"><span></span> Nur Themen ab 2024</label>
-      <div class="topicbox">
-        <div class="topichead"><span>Themen</span><button class="link" id="topicAll">alle</button><button class="link" id="topicNone">keine</button></div>
-        <div class="chips" id="topics"></div>
+    <details class="custom" id="customBox">
+      <summary><span><b>Karteikarten-Auswahl</b><small id="selSummary"></small></span><span class="chev">Anpassen</span></summary>
+      <div class="custombody">
+        <div class="decks" id="decks"></div>
+        <label class="switch"><input type="checkbox" id="optRecent"><span></span> Nur Themen ab 2024</label>
+        <div class="topicbox">
+          <div class="topichead"><span>Themen</span><button class="link" id="topicAll">alle</button><button class="link" id="topicNone">keine</button></div>
+          <div class="chips" id="topics"></div>
+        </div>
       </div>
-    </div>
+    </details>
 
     <p class="note">Alle Karten und Aufgaben sind eigene Formulierungen zu den Themen der AP2-Prüfungen W2021 bis W2026/27 (inkl. W2025/26 und S2026), es sind keine Originalaufgaben. Die Kürzel „S25“, „W26“ usw. zeigen, in welcher Prüfung ein Thema vorkam. Dein Fortschritt wird nur in diesem Browser gespeichert.</p>
   </section>
@@ -81,6 +79,7 @@
       <button class="r r3" data-r="3">Gut<small id="i3"></small><kbd>3</kbd></button>
       <button class="r r4" data-r="4">Leicht<small id="i4"></small><kbd>4</kbd></button>
     </div>
+    <p class="ratehint" id="rateHint" hidden>Wie gut wusstest du die Antwort? Danach richtet sich, wann die Karte wiederkommt – „Nochmal“ zeigt sie gleich noch einmal.</p>
     <div class="done" id="doneBox" hidden>
       <h2>Geschafft 🎉</h2>
       <p id="doneText"></p>
@@ -94,7 +93,7 @@
       <button class="link" data-home>← Beenden</button>
       <span class="score" id="calcScore"></span>
     </div>
-    <div class="chips calcchips" id="calcTopics"></div>
+    <label class="calcsel">Thema <select id="calcTopics"></select></label>
     <article class="card">
       <div class="meta"><span class="tag" id="calcTag"></span></div>
       <div class="q" id="calcQ"></div>
@@ -139,6 +138,25 @@
     <div class="card done" id="quizDone" hidden></div>
   </section>
 
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view" hidden>
+    <h1>Einstellungen</h1>
+    <div class="options settings">
+      <label>Prüfungstermin <input type="date" id="setExam"></label>
+      <label>Tagesziel (Karten + Aufgaben) <input type="number" id="setGoal" min="5" max="200" step="5"></label>
+      <label>Neue Karten pro Lernrunde <input type="number" id="setNew" min="0" max="100" step="5"></label>
+      <label>Darstellung <select id="setTheme"><option value="">automatisch</option><option value="light">hell</option><option value="dark">dunkel</option></select></label>
+    </div>
+    <h2 class="sectionh">Fortschritt sichern</h2>
+    <p class="muted small">Der Fortschritt liegt nur in diesem Browser. Mit Export/Import nimmst du ihn auf ein anderes Gerät mit.</p>
+    <div class="actions">
+      <button class="btn" id="exportBtn">Exportieren</button>
+      <label class="btn">Importieren<input type="file" id="importFile" accept="application/json" hidden></label>
+      <button class="btn danger" id="resetBtn">Alles zurücksetzen</button>
+    </div>
+    <p class="muted small" id="setMsg"></p>
+  </section>
+
   <!-- BROWSE -->
   <section id="view-browse" class="view" hidden>
     <div class="browsehead">
@@ -151,21 +169,9 @@
 
   <!-- STATS -->
   <section id="view-stats" class="view" hidden>
-    <h1>Fortschritt</h1>
+    <h1>Statistik</h1>
     <div id="statsBox"></div>
-    <h2 class="sectionh">Einstellungen</h2>
-    <div class="options settings">
-      <label>Prüfungstermin <input type="date" id="setExam"></label>
-      <label>Tagesziel (Karten + Aufgaben) <input type="number" id="setGoal" min="5" max="200" step="5"></label>
-    </div>
-    <h2 class="sectionh">Daten</h2>
-    <div class="actions">
-      <button class="btn" id="exportBtn">Fortschritt exportieren</button>
-      <label class="btn">Fortschritt importieren<input type="file" id="importFile" accept="application/json" hidden></label>
-      <button class="btn danger" id="resetBtn">Fortschritt zurücksetzen</button>
-    </div>
-    <p class="note">Tipp: Exportiere deinen Fortschritt, um ihn auf ein anderes Gerät zu übertragen.</p>
-  </section>
+    </section>
 </main>
 
 <script src="data/fisi1.js"></script>

@@ -46,7 +46,7 @@ main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
 .view[hidden]{display:none}
 .hero{padding:12px 0 4px}
 .sub{color:var(--muted);margin:0 0 16px}
-.today{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.today{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .today div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow)}
 .today b{display:block;font-size:1.6rem;line-height:1.15}
 .today span{font-size:.82rem;color:var(--muted)}
@@ -214,7 +214,6 @@ main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
 .settings label{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-weight:600;font-size:.92rem}
 .settings input{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font:inherit;max-width:180px}
 @media (max-width:520px){
-  .today{grid-template-columns:repeat(2,1fr)}
   .modes{grid-template-columns:1fr}
   .field{grid-template-columns:1fr}
   .field em{grid-column:1}
@@ -225,3 +224,21 @@ main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
   .calcchips .chip{flex:0 0 auto}
 }
 .btn.primary kbd{color:inherit;border-color:currentColor;opacity:.7}
+
+/* ---- v3: vereinfachte Startseite ---- */
+.modes{margin-top:18px}
+.custom{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.custom summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px}
+.custom summary::-webkit-details-marker{display:none}
+.custom summary b{display:block}
+.custom summary small{display:block;color:var(--muted);font-size:.84rem}
+.custom .chev{color:var(--accent);font-weight:600;font-size:.9rem;white-space:nowrap}
+.custom .chev::after{content:" ▾"}
+.custom[open] .chev::after{content:" ▴"}
+.custombody{padding:0 16px 16px;display:grid;gap:14px}
+.custombody .decks{gap:8px}
+.ratehint{font-size:.85rem;color:var(--muted);text-align:center;margin:10px 4px 0}
+.calcsel{display:flex;align-items:center;gap:10px;font-weight:600;font-size:.92rem;margin:0 0 12px}
+.calcsel select{flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);min-width:0}
+.settings select{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font:inherit}
+@media (max-width:520px){ .today b{font-size:1.4rem} .today div{padding:10px 12px} }

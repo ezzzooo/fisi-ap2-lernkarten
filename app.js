@@ -30,7 +30,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(KEY + ":" + k, JSON.stringify(v)); } catch {} },
 };
 let progress = store.get("progress", {});
-let prefs = { decks: ["fisi1", "fisi2", "wiso"], recent: false, topicsOff: [], goal: 30, exam: DEFAULT_EXAM, calcTopic: "", ...store.get("prefs", {}) };
+let prefs = { decks: ["fisi1", "fisi2", "wiso"], recent: false, topicsOff: [], goal: 30, exam: DEFAULT_EXAM, calcTopic: "", newPerRound: 20, ...store.get("prefs", {}) };
 let days = store.get("days", {});      // "YYYY-MM-DD" -> Anzahl bearbeiteter Karten/Aufgaben
 let calcStats = store.get("calc", {}); // Thema -> {ok, n}
 let mcStats = store.get("mc", {});     // id -> {ok, n}
@@ -81,7 +81,7 @@ function show(view) {
   current = view;
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "view-" + view);
   document.querySelectorAll(".navbtn").forEach(b => b.classList.toggle("on", b.dataset.view === view));
-  ({ home: renderHome, browse: renderBrowse, stats: renderStats })[view]?.();
+  ({ home: renderHome, browse: renderBrowse, stats: renderStats, settings: renderSettings })[view]?.();
   window.scrollTo(0, 0);
 }
 
@@ -106,15 +106,21 @@ function renderCountdown() {
 }
 function renderHome() {
   renderCountdown();
-  let due = 0, ms = 0;
-  CARDS.forEach(c => { const p = progress[c.id]; if (p) { if (isDue(p)) due++; if (p.box >= MASTER_BOX) ms++; } });
+  let ms = 0;
+  CARDS.forEach(c => { const p = progress[c.id]; if (p && p.box >= MASTER_BOX) ms++; });
+  const sel = selection(), due = sel.filter(c => isDue(progress[c.id])).length, fresh = sel.filter(c => !progress[c.id]).length;
+  $("#learnSub").textContent = !sel.length ? "Keine Karten ausgewählt – unten anpassen"
+    : due ? `${due} fällig · ${Math.min(fresh, prefs.newPerRound)} neue dazu` : fresh ? `${Math.min(fresh, prefs.newPerRound)} neue Karten – neueste Prüfungen zuerst` : "Alles erledigt für heute ✓";
+  const decksTxt = prefs.decks.length === 3 ? "Alle Bereiche" : prefs.decks.map(d => DECKS[d].short).join(", ") || "Kein Bereich";
+  const offN = topicsFor(prefs.decks).filter(([k]) => prefs.topicsOff.includes(k)).length;
+  $("#selSummary").textContent = `${decksTxt} · ${offN ? offN + " Themen ausgeblendet" : "alle Themen"}${prefs.recent ? " · nur ab 2024" : ""} · ${sel.length} Karten`;
   const today = days[dkey()] || 0, st = streak();
   $("#todayCount").textContent = today;
   $("#todayGoal").textContent = today >= prefs.goal ? "Ziel erreicht ✓" : `von ${prefs.goal}`;
   $("#todayBar").style.width = Math.min(today / prefs.goal * 100, 100) + "%";
   $(".today .goal").classList.toggle("met", today >= prefs.goal);
   $("#streak").textContent = st; $("#streakLbl").textContent = st === 1 ? "Tag" : "Tage";
-  $("#dueCount").textContent = due; $("#masteredCount").textContent = ms; $("#cardCount").textContent = "von " + CARDS.length;
+  $("#masteredCount").textContent = ms; $("#cardCount").textContent = "von " + CARDS.length;
 
   const box = $("#decks"); box.innerHTML = "";
   Object.entries(DECKS).forEach(([k, d]) => {
@@ -136,8 +142,7 @@ function renderHome() {
     ch.onclick = () => { prefs.topicsOff = on ? [...prefs.topicsOff, key] : prefs.topicsOff.filter(x => x !== key); saveF(); renderHome(); };
     tb.appendChild(ch);
   });
-  const sel = selection().length;
-  $("#startLearn").disabled = $("#startExam").disabled = sel === 0;
+  $("#startLearn").disabled = $("#startExam").disabled = sel.length === 0;
 }
 
 /* ---------- Karteikarten ---------- */
@@ -156,7 +161,7 @@ function buildLearnQueue(limitNew = 20) {
 }
 function startSession(m) {
   mode = m;
-  queue = m === "learn" ? buildLearnQueue()
+  queue = m === "learn" ? buildLearnQueue(prefs.newPerRound)
     : selection().map(c => ({ c, k: Math.random() * (1 + c.rec / 6) })).sort((a, b) => b.k - a.k).slice(0, 20).map(x => x.c);
   pos = 0; doneCount = 0; sessionTotal = queue.length;
   show("study");
@@ -171,14 +176,17 @@ function renderCard() {
   $("#cTopic").textContent = c.topic;
   $("#cSrc").innerHTML = srcBadges(c.srcs);
   $("#cQ").innerHTML = c.q; $("#cA").innerHTML = c.a; $("#cA").hidden = true;
-  $("#revealBtn").hidden = false; $("#rateBar").hidden = true;
+  $("#revealBtn").hidden = false; $("#rateBar").hidden = true; $("#rateHint").hidden = true;
   const p = progress[c.id] || { box: 0 };
   [2, 3, 4].forEach(r => $("#i" + r).textContent = fmtInt(INTERVALS[nextBox(p.box, r)]));
   $("#progFill").style.width = (doneCount / Math.max(sessionTotal, 1) * 100) + "%";
   $("#progText").textContent = `${doneCount} / ${sessionTotal}`;
   $("#card").focus({ preventScroll: true });
 }
-function reveal() { if (revealed) return; revealed = true; $("#cA").hidden = false; $("#revealBtn").hidden = true; $("#rateBar").hidden = false; }
+function reveal() {
+  if (revealed) return; revealed = true; $("#cA").hidden = false; $("#revealBtn").hidden = true; $("#rateBar").hidden = false;
+  $("#rateHint").hidden = Object.keys(progress).length >= 15;
+}
 function rate(r) {
   if (!revealed) return;
   const c = queue[pos], p = progress[c.id] || { box: 0, seen: 0, lapses: 0 };
@@ -191,11 +199,11 @@ function rate(r) {
   renderCard();
 }
 function finish(empty) {
-  $("#card").hidden = true; $("#rateBar").hidden = true; $("#doneBox").hidden = false;
+  $("#card").hidden = true; $("#rateBar").hidden = true; $("#rateHint").hidden = true; $("#doneBox").hidden = false;
   $("#progFill").style.width = "100%"; $("#progText").textContent = `${doneCount} / ${sessionTotal}`;
   const today = days[dkey()] || 0;
   $("#doneText").textContent = empty
-    ? "Für deine Auswahl ist gerade nichts fällig. Wähle weitere Bereiche/Themen oder nutze Prüfungsmodus, Rechentrainer oder WiSo-Test."
+    ? "Für deine Auswahl ist gerade nichts fällig. Wähle unter „Karteikarten-Auswahl“ weitere Bereiche oder nutze Zufallsrunde, Rechentrainer oder WiSo-Test."
     : `${doneCount} Karten bearbeitet. Heute insgesamt ${today}${today >= prefs.goal ? " – Tagesziel erreicht!" : ` von ${prefs.goal}`}.`;
 }
 
@@ -215,15 +223,8 @@ function checkField(f, v) {
   return norm(v).replace(/^0x/, "") === norm(f.a);
 }
 function renderCalcTopics() {
-  const box = $("#calcTopics"); box.innerHTML = "";
-  ["", ...window.CALC_TOPICS].forEach(t => {
-    const s = calcStats[t];
-    const ch = el("button", "chip" + (prefs.calcTopic === t ? " on" : ""), t ? `${esc(t)}${s ? `<small>${s.ok}/${s.n}</small>` : ""}` : "Gemischt");
-    ch.type = "button";
-    ch.onclick = () => { prefs.calcTopic = t; saveF(); renderCalcTopics(); nextCalc(); };
-    box.appendChild(ch);
-  });
-  box.querySelector('.chip.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  const sel = $("#calcTopics");
+  sel.innerHTML = ["", ...window.CALC_TOPICS].map(t => { const s = calcStats[t]; return `<option value="${esc(t)}"${prefs.calcTopic === t ? " selected" : ""}>${t ? esc(t) + (s ? ` (${s.ok}/${s.n})` : "") : "Gemischt – alle Themen"}</option>`; }).join("");
 }
 function nextCalc() {
   let pool = prefs.calcTopic ? CALC.filter(g => g.topic === prefs.calcTopic) : CALC;
@@ -408,7 +409,10 @@ function renderStats() {
       ts.appendChild(el("div", "trow", `<span>${esc(k)}</span><span class="bar"><i style="width:${s.ok / s.n * 100}%"></i></span><b>${s.ok}/${s.n}</b>`)));
   }
   box.appendChild(ts);
-  $("#setExam").value = prefs.exam; $("#setGoal").value = prefs.goal;
+}
+function renderSettings() {
+  $("#setExam").value = prefs.exam; $("#setGoal").value = prefs.goal; $("#setNew").value = prefs.newPerRound;
+  $("#setTheme").value = store.get("theme", "") || ""; $("#setMsg").textContent = "";
 }
 
 /* ---------- Events ---------- */
@@ -428,6 +432,7 @@ $("#card").onclick = e => { if (!revealed && !e.target.closest("a")) reveal(); }
 document.querySelectorAll(".r").forEach(b => b.onclick = () => rate(+b.dataset.r));
 $("#calcForm").onsubmit = e => { e.preventDefault(); calcDone ? nextCalc() : finishCalc(false); };
 $("#calcShow").onclick = () => finishCalc(true);
+$("#calcTopics").onchange = e => { prefs.calcTopic = e.target.value; saveF(); nextCalc(); };
 $("#calcNext").onclick = nextCalc;
 document.querySelectorAll("[data-quiz]").forEach(b => b.onclick = () => startQuiz(+b.dataset.quiz));
 $("#qForm").onsubmit = e => { e.preventDefault(); qChecked ? nextQ() : checkQ(); };
@@ -446,7 +451,9 @@ document.addEventListener("keydown", e => {
 let st; $("#search").oninput = () => { clearTimeout(st); st = setTimeout(renderBrowse, 120); };
 $("#browseDeck").onchange = renderBrowse;
 $("#setExam").onchange = e => { if (e.target.value) { prefs.exam = e.target.value; saveF(); } };
-$("#setGoal").onchange = e => { const v = Math.max(5, Math.min(200, +e.target.value || 30)); prefs.goal = v; e.target.value = v; saveF(); renderStats(); };
+$("#setGoal").onchange = e => { const v = Math.max(5, Math.min(200, +e.target.value || 30)); prefs.goal = v; e.target.value = v; saveF(); };
+$("#setNew").onchange = e => { const v = Math.max(0, Math.min(100, Math.round(+e.target.value) || 0)); prefs.newPerRound = v; e.target.value = v; saveF(); };
+$("#setTheme").onchange = e => { const v = e.target.value; if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; store.set("theme", v || null); };
 
 $("#exportBtn").onclick = () => {
   const blob = new Blob([JSON.stringify({ v: 2, progress, prefs, days, calc: calcStats, mc: mcStats }, null, 1)], { type: "application/json" });
@@ -462,25 +469,21 @@ $("#importFile").onchange = async e => {
     if (d.days) { days = d.days; store.set("days", days); }
     if (d.calc) { calcStats = d.calc; store.set("calc", calcStats); }
     if (d.mc) { mcStats = d.mc; store.set("mc", mcStats); }
-    renderStats();
-  } catch { $("#statsBox").prepend(el("p", "muted", "Die Datei konnte nicht gelesen werden.")); }
+    renderSettings(); $("#setMsg").textContent = "Fortschritt importiert ✓";
+  } catch { $("#setMsg").textContent = "Die Datei konnte nicht gelesen werden."; }
 };
 let resetArmed = false;
 $("#resetBtn").onclick = () => {
-  if (!resetArmed) { resetArmed = true; $("#resetBtn").textContent = "Wirklich alles zurücksetzen? Nochmal klicken"; setTimeout(() => { resetArmed = false; $("#resetBtn").textContent = "Fortschritt zurücksetzen"; }, 4000); return; }
+  if (!resetArmed) { resetArmed = true; $("#resetBtn").textContent = "Wirklich? Nochmal klicken"; setTimeout(() => { resetArmed = false; $("#resetBtn").textContent = "Alles zurücksetzen"; }, 4000); return; }
   progress = {}; days = {}; calcStats = {}; mcStats = {};
   saveP(); store.set("days", days); store.set("calc", calcStats); store.set("mc", mcStats);
-  resetArmed = false; $("#resetBtn").textContent = "Fortschritt zurücksetzen"; renderStats();
+  resetArmed = false; $("#resetBtn").textContent = "Alles zurücksetzen"; $("#setMsg").textContent = "Fortschritt gelöscht.";
 };
 
 // Theme
 const theme = store.get("theme", null);
 if (theme) document.documentElement.dataset.theme = theme;
-$("#themeBtn").onclick = () => {
-  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  document.documentElement.dataset.theme = dark ? "light" : "dark";
-  store.set("theme", document.documentElement.dataset.theme);
-};
+
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 show("home");
