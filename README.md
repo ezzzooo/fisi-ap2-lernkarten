@@ -5,7 +5,7 @@ Lernkarten-Web-App für die **Abschlussprüfung Teil 2 – Fachinformatiker/-in 
 👉 **App öffnen:** https://ezzzooo.github.io/fisi-ap2-lernkarten/
 
 ## Inhalt
-- ~380 Karteikarten in drei Bereichen: *Konzeption & Administration von IT-Systemen*, *Analyse & Entwicklung von Netzwerken*, *Wirtschafts- und Sozialkunde*
+- ~220 kurze Karteikarten in drei Bereichen: *Konzeption & Administration von IT-Systemen*, *Analyse & Entwicklung von Netzwerken*, *Wirtschafts- und Sozialkunde*
 - Themen aus den AP2-Prüfungen W2021 – W2026/27 (neueste Prüfung mit **NEU** markiert)
 - **Rechentrainer** mit zufällig erzeugten Aufgaben, Eingabefeldern und Lösungsweg (Subnetting, IPv6, Binär/Hex, RAID, TB/TiB/GiB, Übertragungsdauer, Verfügbarkeit, MTBF, Netzteil, Stromkosten, USV, Modulo, KV-Beitrag, Rentabilität)
 - **WiSo-Test** im Stil der programmierten Prüfung (Ankreuzen, Zuordnen, Rechnen) mit Punkten und IHK-Note

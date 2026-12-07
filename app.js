@@ -13,11 +13,12 @@ const HOT = new Set(["W26"]);
 const RECENT = new Set(["S24", "W24", "S25", "W25", "S26", "W26"]);
 const DEFAULT_EXAM = "2027-04-28";
 
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
 const CARDS = (window.CARDS || []).map(([deck, topic, src, q, a]) => {
   const srcs = src.split(",").map(s => s.trim()).filter(Boolean);
-  return { id: deck + "-" + hash(q), deck, topic, srcs, q, a,
+  return { id: deck + "-" + hash(q), deck, topic, srcs, q, a, qh: esc(q), ah: /^(SELECT|ip |ip\.|\(zahl|FF:)/.test(a) ? `<code>${esc(a)}</code>` : esc(a),
     rec: Math.max(...srcs.map(s => RECENCY[s] || 1)), recent: srcs.some(s => RECENT.has(s)) };
 });
 const MC = (window.WISO_MC || []).map(x => ({ ...x, id: "mc-" + hash(x.q) }));
@@ -72,7 +73,6 @@ const selection = () => CARDS.filter(c => prefs.decks.includes(c.deck) && !prefs
 /* ---------- DOM ---------- */
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 const srcBadges = srcs => srcs.map(s => `<span class="src${HOT.has(s) ? " hot" : ""}" title="${s === "Basis" ? "Grundlagenwissen" : "Thema kam in dieser Prüfung vor"}">${HOT.has(s) ? "NEU " + s : s}</span>`).join("");
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -175,7 +175,7 @@ function renderCard() {
   $("#cDeck").style.background = `color-mix(in srgb, ${DECKS[c.deck].color} 22%, transparent)`;
   $("#cTopic").textContent = c.topic;
   $("#cSrc").innerHTML = srcBadges(c.srcs);
-  $("#cQ").innerHTML = c.q; $("#cA").innerHTML = c.a; $("#cA").hidden = true;
+  $("#cQ").innerHTML = c.qh; $("#cA").innerHTML = c.ah; $("#cA").hidden = true;
   $("#revealBtn").hidden = false; $("#rateBar").hidden = true; $("#rateHint").hidden = true;
   const p = progress[c.id] || { box: 0 };
   [2, 3, 4].forEach(r => $("#i" + r).textContent = fmtInt(INTERVALS[nextBox(p.box, r)]));
@@ -372,7 +372,7 @@ function renderBrowse() {
   list.forEach(c => {
     const p = progress[c.id], col = !p ? "var(--line)" : p.box >= MASTER_BOX ? "var(--good)" : "var(--hard)";
     const d = el("details", "item");
-    d.innerHTML = `<summary><span class="lvl" style="background:${col}"></span><span class="qq">${c.q}<span class="tt">${DECKS[c.deck].short} · ${esc(c.topic)} · ${c.srcs.join(", ")}</span></span></summary><div class="a">${c.a}</div>`;
+    d.innerHTML = `<summary><span class="lvl" style="background:${col}"></span><span class="qq">${c.qh}<span class="tt">${DECKS[c.deck].short} · ${esc(c.topic)} · ${c.srcs.join(", ")}</span></span></summary><div class="a">${c.ah}</div>`;
     frag.appendChild(d);
   });
   box.appendChild(frag);
