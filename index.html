@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FISI AP2 Lernkarten</title>
-<meta name="description" content="Lernkarten für die Abschlussprüfung Teil 2 – Fachinformatiker/-in Systemintegration (AO 2020)">
+<meta name="description" content="Lernkarten, Rechentrainer und WiSo-Test für die Abschlussprüfung Teil 2 – Fachinformatiker/-in Systemintegration (AO 2020)">
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -29,38 +29,43 @@
   <section id="view-home" class="view">
     <div class="hero">
       <h1>Abschlussprüfung Teil&nbsp;2</h1>
-      <p class="sub">Fachinformatiker/-in Systemintegration · AO 2020 · <span id="cardCount"></span> Karten</p>
+      <p class="sub">Fachinformatiker/-in Systemintegration · AO 2020</p>
+      <div class="countdown" id="countdown"></div>
       <div class="today">
-        <div><b id="dueCount">0</b><span>heute fällig</span></div>
-        <div><b id="newCount">0</b><span>neu</span></div>
-        <div><b id="masteredCount">0</b><span>gefestigt</span></div>
+        <div class="goal"><span class="lbl">Heute</span><b id="todayCount">0</b><span id="todayGoal" class="lbl"></span><span class="bar"><i id="todayBar"></i></span></div>
+        <div><span class="lbl">Serie</span><b id="streak">0</b><span class="lbl" id="streakLbl">Tage</span></div>
+        <div><span class="lbl">Fällig</span><b id="dueCount">0</b><span class="lbl">Karten</span></div>
+        <div><span class="lbl">Gefestigt</span><b id="masteredCount">0</b><span class="lbl" id="cardCount"></span></div>
       </div>
     </div>
 
-    <h2 class="sectionh">Prüfungsbereich wählen</h2>
+    <h2 class="sectionh">Lernmodus</h2>
+    <div class="modes">
+      <button class="mode primary" id="startLearn"><b>Karteikarten lernen</b><small>fällige + neue Karten, neueste Prüfungen zuerst</small></button>
+      <button class="mode" id="startExam"><b>Prüfungsmodus</b><small>20 zufällige Karten aus deiner Auswahl</small></button>
+      <button class="mode" id="startCalc"><b>Rechentrainer</b><small>Subnetting, RAID, Übertragung, Verfügbarkeit … mit Eingabe</small></button>
+      <button class="mode" id="startQuiz"><b>WiSo-Test</b><small>Ankreuzen, Zuordnen, Rechnen – wie in der Prüfung</small></button>
+    </div>
+
+    <h2 class="sectionh">Karteikarten: Bereiche</h2>
     <div class="decks" id="decks"></div>
 
-    <h2 class="sectionh">Optionen</h2>
+    <h2 class="sectionh">Karteikarten: Optionen</h2>
     <div class="options">
-      <label class="switch"><input type="checkbox" id="optRecent"><span></span> Nur Themen ab 2024 &amp; neue Themen (W25/26, S26)</label>
+      <label class="switch"><input type="checkbox" id="optRecent"><span></span> Nur Themen ab 2024</label>
       <div class="topicbox">
         <div class="topichead"><span>Themen</span><button class="link" id="topicAll">alle</button><button class="link" id="topicNone">keine</button></div>
         <div class="chips" id="topics"></div>
       </div>
     </div>
 
-    <div class="actions">
-      <button class="btn primary big" id="startLearn">Lernen starten<small>fällige + neue Karten, neueste Themen zuerst</small></button>
-      <button class="btn big" id="startExam">Prüfungsmodus<small>20 zufällige Karten aus der Auswahl</small></button>
-    </div>
-
-    <p class="note">Die Karten sind in eigenen Worten formuliert und orientieren sich an den Themen der AP2-Prüfungen W2021 bis S2025 sowie den berichteten Themen aus W2025/26 und S2026. Die Herkunftsangabe (z.&nbsp;B. „S25“) zeigt, in welcher Prüfung ein Thema vorkam. Es sind keine Originalaufgaben. Dein Fortschritt wird nur in diesem Browser gespeichert.</p>
+    <p class="note">Alle Karten und Aufgaben sind eigene Formulierungen zu den Themen der AP2-Prüfungen W2021 bis W2026/27 (inkl. W2025/26 und S2026), es sind keine Originalaufgaben. Die Kürzel „S25“, „W26“ usw. zeigen, in welcher Prüfung ein Thema vorkam. Dein Fortschritt wird nur in diesem Browser gespeichert.</p>
   </section>
 
   <!-- STUDY -->
   <section id="view-study" class="view" hidden>
     <div class="studybar">
-      <button class="link" id="quitStudy">← Beenden</button>
+      <button class="link" data-home>← Beenden</button>
       <div class="progress"><div id="progFill"></div></div>
       <span id="progText"></span>
     </div>
@@ -79,8 +84,59 @@
     <div class="done" id="doneBox" hidden>
       <h2>Geschafft 🎉</h2>
       <p id="doneText"></p>
-      <div class="actions"><button class="btn primary" id="doneHome">Zur Übersicht</button><button class="btn" id="doneMore">Weitere Karten</button></div>
+      <div class="actions center"><button class="btn primary" data-home>Zur Übersicht</button><button class="btn" id="doneMore">Weitere Karten</button></div>
     </div>
+  </section>
+
+  <!-- CALC -->
+  <section id="view-calc" class="view" hidden>
+    <div class="studybar">
+      <button class="link" data-home>← Beenden</button>
+      <span class="score" id="calcScore"></span>
+    </div>
+    <div class="chips calcchips" id="calcTopics"></div>
+    <article class="card">
+      <div class="meta"><span class="tag" id="calcTag"></span></div>
+      <div class="q" id="calcQ"></div>
+      <form id="calcForm" class="fields" autocomplete="off"></form>
+      <div class="a" id="calcSol" hidden></div>
+      <div class="actions">
+        <button class="btn primary" id="calcCheck" form="calcForm" type="submit">Prüfen <kbd>Enter</kbd></button>
+        <button class="btn" id="calcShow" type="button">Lösung zeigen</button>
+        <button class="btn primary" id="calcNext" type="button" hidden>Nächste Aufgabe <kbd>Enter</kbd></button>
+      </div>
+    </article>
+    <p class="note">Tipp: Dezimalzahlen mit Komma oder Punkt eingeben. Tausenderpunkte sind erlaubt.</p>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="view-quiz" class="view" hidden>
+    <div class="studybar">
+      <button class="link" data-home>← Beenden</button>
+      <div class="progress"><div id="quizFill"></div></div>
+      <span id="quizText"></span>
+    </div>
+    <div id="quizSetup" class="card">
+      <h2>WiSo-Test</h2>
+      <p class="muted">Aufgaben im Stil der programmierten WiSo-Prüfung: eine oder mehrere richtige Antworten ankreuzen, Zuordnungen und Rechenaufgaben. Am Ende bekommst du Punkte und eine Note nach dem IHK-Schlüssel.</p>
+      <div class="actions">
+        <button class="btn primary" data-quiz="10"><b>10 Aufgaben</b><small>ca. 15 Minuten</small></button>
+        <button class="btn" data-quiz="20"><b>20 Aufgaben</b><small>ca. 30 Minuten</small></button>
+        <button class="btn" data-quiz="0"><b>Alle Aufgaben</b><small id="quizAllCount"></small></button>
+      </div>
+    </div>
+    <article class="card" id="quizCard" hidden>
+      <div class="meta"><span class="tag" id="qTopic"></span><span id="qSrc" class="srcs"></span></div>
+      <div class="q" id="qQ"></div>
+      <p class="muted small" id="qHint"></p>
+      <form id="qForm" class="opts" autocomplete="off"></form>
+      <div class="a" id="qExpl" hidden></div>
+      <div class="actions">
+        <button class="btn primary" id="qCheck" form="qForm" type="submit">Prüfen <kbd>Enter</kbd></button>
+        <button class="btn primary" id="qNext" type="button" hidden>Weiter <kbd>Enter</kbd></button>
+      </div>
+    </article>
+    <div class="card done" id="quizDone" hidden></div>
   </section>
 
   <!-- BROWSE -->
@@ -97,6 +153,11 @@
   <section id="view-stats" class="view" hidden>
     <h1>Fortschritt</h1>
     <div id="statsBox"></div>
+    <h2 class="sectionh">Einstellungen</h2>
+    <div class="options settings">
+      <label>Prüfungstermin <input type="date" id="setExam"></label>
+      <label>Tagesziel (Karten + Aufgaben) <input type="number" id="setGoal" min="5" max="200" step="5"></label>
+    </div>
     <h2 class="sectionh">Daten</h2>
     <div class="actions">
       <button class="btn" id="exportBtn">Fortschritt exportieren</button>
@@ -110,6 +171,9 @@
 <script src="data/fisi1.js"></script>
 <script src="data/fisi2.js"></script>
 <script src="data/wiso.js"></script>
+<script src="data/neu.js"></script>
+<script src="data/wiso-mc.js"></script>
+<script src="calc.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
