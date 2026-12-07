@@ -16,9 +16,9 @@ const DEFAULT_EXAM = "2027-04-28";
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
-const CARDS = (window.CARDS || []).map(([deck, topic, src, q, a]) => {
+const CARDS = (window.CARDS || []).map(([deck, topic, src, q, a, wrong = [], opt = ""]) => {
   const srcs = src.split(",").map(s => s.trim()).filter(Boolean);
-  return { id: deck + "-" + hash(q), deck, topic, srcs, q, a, qh: esc(q), ah: /^(SELECT|ip |ip\.|\(zahl|FF:)/.test(a) ? `<code>${esc(a)}</code>` : esc(a),
+  return { id: deck + "-" + hash(q), deck, topic, srcs, q, a, wrong, opt: opt || a, qh: esc(q), ah: /^(SELECT|ip |ip\.|\(zahl|FF:)/.test(a) ? `<code>${esc(a)}</code>` : esc(a),
     rec: Math.max(...srcs.map(s => RECENCY[s] || 1)), recent: srcs.some(s => RECENT.has(s)) };
 });
 const MC = (window.WISO_MC || []).map(x => ({ ...x, id: "mc-" + hash(x.q) }));
@@ -31,7 +31,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(KEY + ":" + k, JSON.stringify(v)); } catch {} },
 };
 let progress = store.get("progress", {});
-let prefs = { decks: ["fisi1", "fisi2", "wiso"], recent: false, topicsOff: [], goal: 30, exam: DEFAULT_EXAM, calcTopic: "", newPerRound: 20, ...store.get("prefs", {}) };
+let prefs = { decks: ["fisi1", "fisi2", "wiso"], recent: false, topicsOff: [], goal: 30, exam: DEFAULT_EXAM, calcTopic: "", newPerRound: 20, cardMode: "mc", ...store.get("prefs", {}) };
 let days = store.get("days", {});      // "YYYY-MM-DD" -> Anzahl bearbeiteter Karten/Aufgaben
 let calcStats = store.get("calc", {}); // Thema -> {ok, n}
 let mcStats = store.get("mc", {});     // id -> {ok, n}
@@ -146,7 +146,8 @@ function renderHome() {
 }
 
 /* ---------- Karteikarten ---------- */
-let queue = [], pos = 0, sessionTotal = 0, mode = "learn", revealed = false, doneCount = 0;
+let queue = [], pos = 0, sessionTotal = 0, mode = "learn", revealed = false, doneCount = 0, firstRight = 0, answered = 0, mcResult = 0;
+const triedWrong = new Set();
 function buildLearnQueue(limitNew = 20) {
   const sel = selection();
   const due = sel.filter(c => isDue(progress[c.id])).sort((a, b) => progress[a.id].due - progress[b.id].due || b.rec - a.rec);
@@ -163,7 +164,7 @@ function startSession(m) {
   mode = m;
   queue = m === "learn" ? buildLearnQueue(prefs.newPerRound)
     : selection().map(c => ({ c, k: Math.random() * (1 + c.rec / 6) })).sort((a, b) => b.k - a.k).slice(0, 20).map(x => x.c);
-  pos = 0; doneCount = 0; sessionTotal = queue.length;
+  pos = 0; doneCount = 0; firstRight = 0; triedWrong.clear(); sessionTotal = queue.length;
   show("study");
   $("#doneBox").hidden = true; $("#card").hidden = false;
   if (!queue.length) return finish(true);
@@ -176,13 +177,41 @@ function renderCard() {
   $("#cTopic").textContent = c.topic;
   $("#cSrc").innerHTML = srcBadges(c.srcs);
   $("#cQ").innerHTML = c.qh; $("#cA").innerHTML = c.ah; $("#cA").hidden = true;
-  $("#revealBtn").hidden = false; $("#rateBar").hidden = true; $("#rateHint").hidden = true;
+  $("#rateBar").hidden = true; $("#rateHint").hidden = true; $("#mcBar").hidden = true;
+  const mc = prefs.cardMode === "mc" && c.wrong.length === 3;
+  $("#revealBtn").hidden = mc; $("#choices").hidden = !mc; $("#choices").innerHTML = "";
+  answered = 0;
+  if (mc) {
+    shuffle([[c.opt, true], ...c.wrong.map(w => [w, false])]).forEach(([txt, ok], i) => {
+      const b = el("button", "choice", `<span class="key">${"ABCD"[i]}</span><span>${esc(txt)}</span>`);
+      b.dataset.ok = ok ? "1" : ""; b.type = "button";
+      b.onclick = () => choose(b);
+      $("#choices").appendChild(b);
+    });
+  }
   const p = progress[c.id] || { box: 0 };
   [2, 3, 4].forEach(r => $("#i" + r).textContent = fmtInt(INTERVALS[nextBox(p.box, r)]));
   $("#progFill").style.width = (doneCount / Math.max(sessionTotal, 1) * 100) + "%";
   $("#progText").textContent = `${doneCount} / ${sessionTotal}`;
   $("#card").focus({ preventScroll: true });
 }
+function choose(btn) {
+  if (answered) return;
+  const c = queue[pos], ok = btn.dataset.ok === "1";
+  answered = 1; mcResult = ok ? 3 : 1; revealed = true;
+  $("#choices").querySelectorAll(".choice").forEach(b => {
+    b.disabled = true;
+    if (b.dataset.ok) b.classList.add("right"); else if (b === btn) b.classList.add("wrong"); else b.classList.add("dim");
+  });
+  if (ok && !triedWrong.has(c.id)) firstRight++;
+  if (!ok) triedWrong.add(c.id);
+  $("#cA").hidden = c.opt === c.a; // ausführliche Antwort nur, wenn die Auswahl eine Kurzfassung war
+  $("#mcBar").hidden = false; $("#guessBtn").hidden = !ok;
+  $("#mcMsg").textContent = ok ? "Richtig!" : "Leider falsch.";
+  $("#mcMsg").className = ok ? "ok" : "bad";
+  $("#mcNext").focus({ preventScroll: true });
+}
+function mcContinue(guessed) { if (!answered) return; rate(guessed ? 2 : mcResult); }
 function reveal() {
   if (revealed) return; revealed = true; $("#cA").hidden = false; $("#revealBtn").hidden = true; $("#rateBar").hidden = false;
   $("#rateHint").hidden = Object.keys(progress).length >= 15;
@@ -204,7 +233,7 @@ function finish(empty) {
   const today = days[dkey()] || 0;
   $("#doneText").textContent = empty
     ? "Für deine Auswahl ist gerade nichts fällig. Wähle unter „Karteikarten-Auswahl“ weitere Bereiche oder nutze Zufallsrunde, Rechentrainer oder WiSo-Test."
-    : `${doneCount} Karten bearbeitet. Heute insgesamt ${today}${today >= prefs.goal ? " – Tagesziel erreicht!" : ` von ${prefs.goal}`}.`;
+    : `${doneCount} Karten bearbeitet${prefs.cardMode === "mc" ? `, ${firstRight} davon beim ersten Versuch richtig` : ""}. Heute insgesamt ${today}${today >= prefs.goal ? " – Tagesziel erreicht!" : ` von ${prefs.goal}`}.`;
 }
 
 /* ---------- Rechentrainer ---------- */
@@ -411,7 +440,7 @@ function renderStats() {
   box.appendChild(ts);
 }
 function renderSettings() {
-  $("#setExam").value = prefs.exam; $("#setGoal").value = prefs.goal; $("#setNew").value = prefs.newPerRound;
+  $("#setExam").value = prefs.exam; $("#setGoal").value = prefs.goal; $("#setNew").value = prefs.newPerRound; $("#setMode").value = prefs.cardMode;
   $("#setTheme").value = store.get("theme", "") || ""; $("#setMsg").textContent = "";
 }
 
@@ -428,7 +457,9 @@ $("#startCalc").onclick = startCalc;
 $("#startQuiz").onclick = showQuizSetup;
 $("#doneMore").onclick = () => startSession(mode);
 $("#revealBtn").onclick = reveal;
-$("#card").onclick = e => { if (!revealed && !e.target.closest("a")) reveal(); };
+$("#card").onclick = e => { if (prefs.cardMode !== "mc" && !revealed && !e.target.closest("a")) reveal(); };
+$("#mcNext").onclick = () => mcContinue(false);
+$("#guessBtn").onclick = () => mcContinue(true);
 document.querySelectorAll(".r").forEach(b => b.onclick = () => rate(+b.dataset.r));
 $("#calcForm").onsubmit = e => { e.preventDefault(); calcDone ? nextCalc() : finishCalc(false); };
 $("#calcShow").onclick = () => finishCalc(true);
@@ -439,7 +470,12 @@ $("#qForm").onsubmit = e => { e.preventDefault(); qChecked ? nextQ() : checkQ();
 $("#qNext").onclick = nextQ;
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && current !== "home") return show("home");
-  if (current === "study" && !e.target.matches("input,select,textarea")) {
+  if (current === "study" && !e.target.matches("input,select,textarea") && !$("#choices").hidden) {
+    const k = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 }[e.key.toLowerCase()];
+    if (!answered && k !== undefined) { e.preventDefault(); $("#choices").children[k]?.click(); }
+    else if (answered && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); mcContinue(false); }
+    else if (answered && e.key.toLowerCase() === "g" && !$("#guessBtn").hidden) mcContinue(true);
+  } else if (current === "study" && !e.target.matches("input,select,textarea")) {
     if ((e.key === " " || e.key === "Enter") && !revealed) { e.preventDefault(); reveal(); }
     else if (revealed && ["1", "2", "3", "4"].includes(e.key)) rate(+e.key);
   } else if (current === "calc" && e.key === "Enter" && calcDone) { e.preventDefault(); nextCalc(); }
@@ -453,6 +489,7 @@ $("#browseDeck").onchange = renderBrowse;
 $("#setExam").onchange = e => { if (e.target.value) { prefs.exam = e.target.value; saveF(); } };
 $("#setGoal").onchange = e => { const v = Math.max(5, Math.min(200, +e.target.value || 30)); prefs.goal = v; e.target.value = v; saveF(); };
 $("#setNew").onchange = e => { const v = Math.max(0, Math.min(100, Math.round(+e.target.value) || 0)); prefs.newPerRound = v; e.target.value = v; saveF(); };
+$("#setMode").onchange = e => { prefs.cardMode = e.target.value; saveF(); };
 $("#setTheme").onchange = e => { const v = e.target.value; if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; store.set("theme", v || null); };
 
 $("#exportBtn").onclick = () => {

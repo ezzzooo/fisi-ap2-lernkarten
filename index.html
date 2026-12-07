@@ -39,7 +39,7 @@
     </div>
 
     <div class="modes">
-      <button class="mode primary" id="startLearn"><b>Karteikarten lernen</b><small id="learnSub"></small></button>
+      <button class="mode primary" id="startLearn"><b>Lernen</b><small id="learnSub"></small></button>
       <button class="mode" id="startCalc"><b>Rechentrainer</b><small>Subnetting, RAID, Übertragung … selbst ausrechnen</small></button>
       <button class="mode" id="startQuiz"><b>WiSo-Test</b><small>Ankreuzen und Zuordnen wie in der Prüfung</small></button>
       <button class="mode" id="startExam"><b>Zufallsrunde</b><small>20 zufällige Karten zum Wiederholen</small></button>
@@ -70,9 +70,15 @@
     <article class="card" id="card" tabindex="0">
       <div class="meta"><span id="cDeck" class="tag"></span><span id="cTopic" class="tag ghost"></span><span id="cSrc" class="srcs"></span></div>
       <div class="q" id="cQ"></div>
+      <div class="choices" id="choices" hidden></div>
       <div class="a" id="cA" hidden></div>
       <button class="btn primary reveal" id="revealBtn">Antwort zeigen <kbd>Leertaste</kbd></button>
     </article>
+    <div class="mcbar" id="mcBar" hidden>
+      <span id="mcMsg"></span>
+      <button class="link" id="guessBtn" type="button" title="Die Karte kommt dann früher wieder">War geraten <kbd>G</kbd></button>
+      <button class="btn primary" id="mcNext" type="button">Weiter <kbd>Enter</kbd></button>
+    </div>
     <div class="rate" id="rateBar" hidden>
       <button class="r r1" data-r="1">Nochmal<small>&lt; 1 min</small><kbd>1</kbd></button>
       <button class="r r2" data-r="2">Schwer<small id="i2"></small><kbd>2</kbd></button>
@@ -144,6 +150,7 @@
     <div class="options settings">
       <label>Prüfungstermin <input type="date" id="setExam"></label>
       <label>Tagesziel (Karten + Aufgaben) <input type="number" id="setGoal" min="5" max="200" step="5"></label>
+      <label>Karteikarten als <select id="setMode"><option value="mc">Auswahlfrage (4 Antworten)</option><option value="flip">Karte zum Aufdecken</option></select></label>
       <label>Neue Karten pro Lernrunde <input type="number" id="setNew" min="0" max="100" step="5"></label>
       <label>Darstellung <select id="setTheme"><option value="">automatisch</option><option value="light">hell</option><option value="dark">dunkel</option></select></label>
     </div>
